@@ -1,0 +1,15 @@
+# data stays on the machine: downloads, the database, exports
+/data/
+/private/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.tsv
+*.gz
+*.zip
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
