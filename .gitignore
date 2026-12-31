@@ -13,3 +13,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
+
+# made-up fixture rows are the exception: no Last.fm-1K data in them
+!tests/fixture/*.tsv

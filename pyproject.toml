@@ -1,0 +1,22 @@
+[project]
+name = "musical-taste"
+version = "0.0.0"
+description = "How people's taste in music forms, worked out from 19 million plays with Python and DuckDB."
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+# DuckDB stays on 1.5: 2.x needs BMI2, which the i3-2120 this runs on doesn't have.
+dependencies = ["duckdb>=1.5.6,<2"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[tool.uv]
+package = false
+# No ready-made DuckDB wheel on newer Pythons means compiling it, which runs the server out of memory.
+no-build-package = ["duckdb"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
