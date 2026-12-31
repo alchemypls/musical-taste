@@ -104,7 +104,7 @@ clean_plays = 101                # 111 plays - 10 flagged = 101
 # Per listener: the pauses between clean plays (N), the cut, and why. Times are 2008 unless named.
 [[expect.cut]]
 listener = "fixture_listener_01"
-pauses = 19     # 1-9: 8 pauses; 20-29, 44, 45: 11 pauses (29 s x 9, 30, 29, 1801) = 19.
+pauses = 19     # 1-9: 8 pauses; 20-29, 44, 45: 11 pauses (29 s x 8, 30, 29, 1801) = 19.
                 # 9->10 and 19->20 touch flagged plays: left out.
 cut_seconds = 1800   # 19 < 20: fallback. (The percentile would be the 19th of 19 = 1801: no cut.)
 [[expect.cut]]
