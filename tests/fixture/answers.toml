@@ -389,8 +389,8 @@ why = "The pinned DuckDB is what keeps two runs equal."
 guard = "tests/retry-same"
 status = "ready"
 rows = ["plays.tsv", "plays-dump2.tsv"]
-expect = "Running the fixture twice, or killing it after each step and rerunning, ends with every table equal to one clean run's."
-why = "A second run is refused file by file by the checksum; a killed step leaves nothing."
+expect = "Running the fixture twice, or killing it after each step and rerunning, ends with plays, rejects, flags, manifests and sessions equal to one clean run's, compared without the fields that name a run (run id, start and finish times). The runs table is the exception: it keeps one row per run, refused and killed runs too (interface/run-row)."
+why = "A second run is refused file by file by the checksum; a killed step leaves nothing. Only the run's own record differs, and it must, to show the run happened."
 
 [[answer]]
 guard = "tests/fixture-truth"

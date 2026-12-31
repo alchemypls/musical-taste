@@ -24,6 +24,17 @@ GUARDS = {
     "operations/locked-versions", "operations/pinned-checksum", "operations/log-per-run",
     "timing/session-cover", "timing/session-settings",
 }
+# Rules that aren't guards but still need an answer.
+RULES = {"timing/session-cut"}
+# Answers that data can trigger, so they must name fixture rows. The rest are about how a run
+# behaves, or need data the fixture can't hold.
+NEEDS_ROWS = {
+    "ingestion/bad-rows", "ingestion/not-bad", "ingestion/stop-line", "ingestion/play-key",
+    "ingestion/dump-is-version", "storage/play-cites", "storage/manifest-first",
+    "recovery/leftover-raw", "recovery/all-or-nothing", "quality/flag-implausible",
+    "quality/flags-from-rule", "timing/session-cut", "timing/session-cover",
+    "operations/pinned-checksum", "tests/retry-same",
+}
 
 
 FILES = [("plays.tsv", "plays_tsv"), ("plays-dump2.tsv", "plays_dump2_tsv"),
@@ -35,9 +46,37 @@ def lines(name: str) -> list[str]:
     return (FIXTURE / name).read_text().splitlines()
 
 
-def test_every_guard_has_one_answer():
-    named = [a["guard"] for a in ANSWERS["answer"] if "guard" in a]
-    assert sorted(named) == sorted(GUARDS)
+def name(answer: dict) -> str:
+    return answer.get("guard") or answer["rule"]
+
+
+def test_every_guard_and_rule_has_one_answer():
+    named = [name(a) for a in ANSWERS["answer"]]
+    assert sorted(named) == sorted(GUARDS | RULES)
+
+
+def line_numbers(ranges: str) -> list[int]:
+    # "37, 39-43" -> [37, 39, 40, 41, 42, 43]
+    out = []
+    for part in ranges.split(","):
+        first, _, last = part.strip().partition("-")
+        out += range(int(first), int(last or first) + 1)
+    return out
+
+
+def test_data_answers_name_rows_that_exist():
+    for a in ANSWERS["answer"]:
+        if name(a) not in NEEDS_ROWS:
+            continue
+        assert a["status"] == "ready" and a["rows"], name(a)
+        for row in a["rows"]:
+            if row == "all plays":
+                continue
+            file, _, ranges = row.partition(" ")
+            assert file in ALL_FILES, (name(a), row)
+            if ranges:
+                count = len(lines(file))
+                assert all(1 <= n <= count for n in line_numbers(ranges)), (name(a), row)
 
 
 def test_every_answer_is_written_out():
