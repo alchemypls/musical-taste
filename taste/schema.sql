@@ -30,8 +30,8 @@ CREATE TABLE IF NOT EXISTS plays (
     manifest_id    INTEGER NOT NULL,         -- the file it came from...
     line           BIGINT NOT NULL           -- ...and its line there, counted from 1
 );
--- No PRIMARY KEY: DuckDB holds a key's index in memory, which may not fit 19M plays in 3 GB.
--- The load keeps the key unique itself, and the tests check it.
+-- No PRIMARY KEY: the load keeps the key unique itself, bundle by bundle, checking each bundle
+-- against every play stored before it, and the tests check it.
 
 -- Every line that couldn't be a play, with its raw bytes: the raw file is deleted later.
 CREATE TABLE IF NOT EXISTS rejects (
