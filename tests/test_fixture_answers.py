@@ -38,12 +38,15 @@ NEEDS_ROWS = {
 
 
 FILES = [("plays.tsv", "plays_tsv"), ("plays-dump2.tsv", "plays_dump2_tsv"),
-         ("stop-line-at.tsv", "stop_line_at_tsv")]
+         ("stop-line-at.tsv", "stop_line_at_tsv"), ("odd-text.tsv", "odd_text_tsv")]
 ALL_FILES = [name for name, _ in FILES] + ["stop-line-over.tsv"]
 
 
 def lines(name: str) -> list[str]:
-    return (FIXTURE / name).read_text().splitlines()
+    # Bytes, because odd-text.tsv line 3 isn't valid UTF-8 on purpose; split at "\n" only,
+    # because line 6 holds a carriage return on purpose.
+    text = (FIXTURE / name).read_bytes().decode("utf-8", errors="replace")
+    return text.removesuffix("\n").split("\n")
 
 
 def name(answer: dict) -> str:
@@ -111,12 +114,13 @@ def test_flagged_lines_are_plays():
 
 def test_rows_are_made_up():
     # Made-up listeners, artists and recordings only: no Last.fm-1K rows (consumer/no-licensed-rows).
-    numbers = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"]
+    numbers = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
     for name in ALL_FILES:
         for line in lines(name):
             fields = line.split("\t")
-            assert fields[0] in {""} | {f"fixture_listener_0{i}" for i in range(1, 10)}
-            assert fields[3] in {f"Fixture Artist {n}" for n in numbers} | {"Other Artist"}
+            assert fields[0] in {""} | {f"fixture_listener_{i:02d}" for i in range(1, 11)}
+            artist = fields[3].replace('"', "").rstrip("\ufffd")
+            assert artist in {f"Fixture Artist {n}" for n in numbers} | {"Other Artist"}
 
 
 def test_sessions_hold_every_play_once():
