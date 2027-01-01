@@ -5,7 +5,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from taste.load import LoadRefused, LoadStopped, connect, load
+from taste.load import BUNDLE_LINES, MEMORY_LIMIT, LoadRefused, LoadStopped, connect, load
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -22,16 +22,21 @@ def main(argv: list[str] | None = None) -> int:
                      help="a play before this day is rejected (default 2002-01-01)")
     cmd.add_argument("--stop-line", type=float, default=0.001,
                      help="stop if more than this share of lines are rejects (default 0.001)")
+    cmd.add_argument("--bundle-lines", type=int, default=BUNDLE_LINES,
+                     help=f"lines read at a time, cut where the listener changes (default {BUNDLE_LINES})")
+    cmd.add_argument("--memory-limit", default=MEMORY_LIMIT,
+                     help=f"DuckDB's memory cap (default {MEMORY_LIMIT})")
     args = parser.parse_args(argv)
 
     args.db.parent.mkdir(parents=True, exist_ok=True)
     new_db = not args.db.exists()
-    con = connect(args.db)
+    con = connect(args.db, args.memory_limit)
     done = False
     try:
         result = load(con, args.file, source=args.source, version=args.version,
                       dump_date=args.dump_date, time_from=args.time_from,
-                      stop_line=args.stop_line, work_dir=args.db.parent)
+                      stop_line=args.stop_line, work_dir=args.db.parent,
+                      bundle_lines=args.bundle_lines)
         done = True
     except LoadRefused as refused:
         print(refused, file=sys.stderr)

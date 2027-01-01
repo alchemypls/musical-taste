@@ -38,7 +38,8 @@ NEEDS_ROWS = {
 
 
 FILES = [("plays.tsv", "plays_tsv"), ("plays-dump2.tsv", "plays_dump2_tsv"),
-         ("stop-line-at.tsv", "stop_line_at_tsv"), ("odd-text.tsv", "odd_text_tsv")]
+         ("stop-line-at.tsv", "stop_line_at_tsv"), ("odd-text.tsv", "odd_text_tsv"),
+         ("returning-user.tsv", "returning_user_tsv")]
 ALL_FILES = [name for name, _ in FILES] + ["stop-line-over.tsv"]
 
 

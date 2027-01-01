@@ -8,6 +8,8 @@
 #   plays-dump2.tsv       2 lines, loaded second, as a new dump of the same source
 #   stop-line-at.tsv     10 lines, each loaded on its own into an empty database, with the
 #   stop-line-over.tsv   10 lines  stop line set to 10% (stop_line_share_edge_files)
+#   returning-user.tsv    6 lines, loaded on its own into an empty database: listeners come back
+#                                  after another listener's lines, with repeats across the gap
 #   odd-text.tsv          7 lines, loaded on its own into an empty database, at 50%
 #                                  (stop_line_share_odd_text): quotes, broken characters (line 3
 #                                  isn't valid UTF-8) and a carriage return inside line 6
@@ -103,6 +105,21 @@ rejects_by_reason = { no_listener = 1 }
 loads = false
 plays_written = 0
 raw_file_kept = true
+
+[expect.returning_user_tsv]
+# A listener's plays needn't sit together: a repeat is found wherever in the file its first line is.
+# Line 4 repeats line 1 (listener 4, 2009-01-01 10:00:00, "Back Song A") after listener 7's line 3;
+# line 5 repeats line 3 (listener 7, 2009-01-02 09:00:00, "Back Song C"), only its artist differs.
+# 4 plays + 2 duplicates + 0 rejects = 6.
+plays = [1, 2, 3, 6]
+duplicates = [4, 5]
+rejects = []
+
+[expect.returning_user_tsv.manifest]
+row_count = 6
+plays = 4
+duplicates = 2
+rejects_by_reason = {}
 
 [expect.odd_text_tsv]
 # Quotes are text like any other; a broken line is one reject and doesn't touch its neighbours.
@@ -294,8 +311,8 @@ why = "It catches a broken parser or download before the raw file is deleted. On
 [[answer]]
 guard = "ingestion/play-key"
 status = "ready"
-rows = ["plays.tsv 31-35", "plays-dump2.tsv 1"]
-expect = "31 and 32 are both plays. 34 and 35 are duplicates of 33, skipped and counted; dump 2 line 1 is a duplicate of line 30."
+rows = ["plays.tsv 31-35", "plays-dump2.tsv 1", "returning-user.tsv 1-6"]
+expect = "31 and 32 are both plays. 34 and 35 are duplicates of 33, skipped and counted; dump 2 line 1 is a duplicate of line 30. In returning-user.tsv, 4 and 5 are duplicates of 1 and 3, though another listener's line comes between."
 why = "A play is (listener, time, recording name). 31 and 32 differ in recording name. 35 differs only in artist, which isn't in the key."
 
 [[answer]]

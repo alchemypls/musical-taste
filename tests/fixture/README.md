@@ -17,6 +17,7 @@ a line number alone is in `plays.tsv`. Listener 1 is `fixture_listener_01`, and 
 | A play is stored once: same listener, time and recording name | 31, 32 | Two plays | Recording names differ |
 | | 33, 34 | 33 a play, 34 a duplicate | Exact repeat in one file: the first line is kept |
 | | 35 | A duplicate of 33 | Only the artist differs, and it isn't in the key |
+| | `returning-user.tsv` 1-6 | 4 and 5 are duplicates of 1 and 3 | A repeat counts wherever its listener's lines sit in the file |
 | A missing MusicBrainz id isn't bad | 30 | A play | No ids at all |
 | Bad rows are rejected with a reason | 40, 41, 42, 43 | Rejected: no listener, no time, bad time, wrong number of fields | 42 is 30 February |
 | A new dump only adds | `plays-dump2.tsv` 1, 2 | 1 is a duplicate of line 30; 2 is a new play | Loads only add |

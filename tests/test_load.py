@@ -23,6 +23,13 @@ def run(con, name, version="1", stop_line=SETTINGS["stop_line_share"]):
                 stop_line=stop_line)
 
 
+@pytest.fixture(autouse=True, params=[1, 3, loader.BUNDLE_LINES])
+def bundle_lines(request, monkeypatch):
+    # Every test at three bundle sizes: tiny bundles cut the fixture files into many.
+    monkeypatch.setattr(loader, "BUNDLE_LINES", request.param)
+    return request.param
+
+
 @pytest.fixture
 def con():
     c = connect(":memory:")
@@ -55,6 +62,18 @@ def check(con, result, key):
 
 def test_plays_tsv(con):
     check(con, run(con, "plays.tsv"), "plays_tsv")
+
+
+def test_a_listener_coming_back_is_still_stored_once(con):
+    check(con, run(con, "returning-user.tsv"), "returning_user_tsv")
+
+
+def test_bundles_cut_only_where_the_listener_changes(tmp_path):
+    f = tmp_path / "f.tsv"
+    f.write_bytes(b"a\t1\na\t2\nb\t3\nb\t4\nb\t5\nc\t6")  # no newline after the last line
+    assert [len(b) for b in loader.bundles(f, 1)] == [2, 3, 1]
+    assert [len(b) for b in loader.bundles(f, 3)] == [5, 1]  # 3 lines reached inside b's lines
+    assert [len(b) for b in loader.bundles(f, 10)] == [6]
 
 
 def test_second_dump_only_adds(con):
