@@ -1,0 +1,7 @@
+fixture_listener_10	2008-09-01T08:00:00Z		Fixture Artist "Ten"		"Quoted" Song
+fixture_listener_10	2008-09-01T08:01:00Z		Fixture Artist Ten		One "Quote Song
+fixture_listener_10	2008-09-01T08:02:00Z		Fixture Artist Tenÿþ		Broken Song
+fixture_listener_10	2008-09-01T08:03:00Z		Fixture Artist Ten		After Broken Song
+fixture_listener_10	2008-09-01T08:04:00Z		Fixture Artist Ten		It's, Here
+fixture_listener_10	2008-09-01T08:05:00Z		Fixture Artist Ten		CarriageReturn Song
+fixture_listener_10	2008-09-01T08:06:00Z		Fixture Artist Ten		After Return Song

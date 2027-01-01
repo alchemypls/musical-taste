@@ -8,6 +8,9 @@
 #   plays-dump2.tsv       2 lines, loaded second, as a new dump of the same source
 #   stop-line-at.tsv     10 lines, each loaded on its own into an empty database, with the
 #   stop-line-over.tsv   10 lines  stop line set to 10% (stop_line_share_edge_files)
+#   odd-text.tsv          7 lines, loaded on its own into an empty database, at 50%
+#                                  (stop_line_share_odd_text): quotes, broken characters (line 3
+#                                  isn't valid UTF-8) and a carriage return inside line 6
 # Line numbers count from 1. The pipeline must not rely on file order (lines 30-39 are unsorted,
 # and lines 44-45 belong after line 29 in time).
 #
@@ -25,7 +28,13 @@ time_from = 2002-01-01T00:00:00Z   # ingestion: earlier is impossible
 dump_date = 2009-05-05             # ingestion: a play on a later day is impossible
 stop_line_share = 0.20             # ingestion: the fixture's setting; the pipeline's default is 0.001
 stop_line_share_edge_files = 0.10  # for stop-line-at.tsv and stop-line-over.tsv
-# A load stops when rejects / lines is MORE than the stop line; equal loads.
+stop_line_share_odd_text = 0.50    # for odd-text.tsv
+# A load stops when rejects / lines is MORE than the stop line; equal loads. A stopped load
+# writes nothing, not even its rejects: its message gives the count for each reason and a few
+# line numbers.
+# A reject gets one reason, the first check it fails, in this order: bad_encoding (not UTF-8),
+# bad_line (a carriage return inside), bad_fields, no_listener, no_time, bad_time,
+# time_out_of_range. Its raw line is kept as bytes.
 session_percentile = 0.95       # timing: a real pause, not one between two: sorted ascending,
                                 # the ceil(0.95 * N)th of N (DuckDB quantile_disc)
 session_min_pauses = 20         # fewer pauses between clean plays: the fallback is used
@@ -94,6 +103,29 @@ rejects_by_reason = { no_listener = 1 }
 loads = false
 plays_written = 0
 raw_file_kept = true
+
+[expect.odd_text_tsv]
+# Quotes are text like any other; a broken line is one reject and doesn't touch its neighbours.
+# 2 rejects / 7 lines = 28.6%: under 50%, so it loads.
+plays = [1, 2, 4, 5, 7]
+duplicates = []
+rejects = [
+  { line = 3, reason = "bad_encoding" },   # bytes ff fe after "Ten"
+  { line = 6, reason = "bad_line" },       # a carriage return between "Carriage" and "Return"
+]
+# Stored exactly as written, quotes and all, for lines 1, 2, 4, 5, 7:
+artist_names = ['Fixture Artist "Ten"', "Fixture Artist Ten", "Fixture Artist Ten",
+                "Fixture Artist Ten", "Fixture Artist Ten"]
+recording_names = ['"Quoted" Song', 'One "Quote Song', "After Broken Song", "It's, Here",
+                   "After Return Song"]
+# The raw bytes of line 3, kept as they were, written as a Python bytes literal:
+raw_line_3 = 'b"fixture_listener_10\t2008-09-01T08:02:00Z\t\tFixture Artist Ten\xff\xfe\t\tBroken Song"'
+
+[expect.odd_text_tsv.manifest]
+row_count = 7
+plays = 5
+duplicates = 0
+rejects_by_reason = { bad_encoding = 1, bad_line = 1 }
 
 [expect.after_both_loads]
 plays = 111                      # 110 + 1
@@ -241,15 +273,15 @@ flagged = 0
 [[answer]]
 guard = "ingestion/bad-rows"
 status = "ready"
-rows = ["plays.tsv 37, 39-43"]
-expect = "6 rows in rejects, each with its line, its raw text and the reason above; the manifest counts them by reason."
+rows = ["plays.tsv 37, 39-43", "odd-text.tsv 3, 6"]
+expect = "plays.tsv: 6 rows in rejects, each with its line, its raw text and the reason above; the manifest counts them by reason. odd-text.tsv: line 3 is a reject, bad_encoding, and line 6 one, bad_line, raw bytes kept; the lines after each still load."
 why = "Each row breaks exactly one rule, so each has one reason."
 
 [[answer]]
 guard = "ingestion/not-bad"
 status = "ready"
-rows = ["plays.tsv 30-36, 38"]
-expect = "Lines 30, 31, 32, 33, 36 and 38 are plays, though none has an artist or recording id; 36 and 38 are the last and first allowed moments."
+rows = ["plays.tsv 30-36, 38", "odd-text.tsv 1, 2, 4, 5, 7"]
+expect = "Lines 30, 31, 32, 33, 36 and 38 are plays, though none has an artist or recording id; 36 and 38 are the last and first allowed moments. Names with quotes, a comma or an apostrophe (odd-text.tsv 1, 2, 5) are plays, stored as written."
 why = "A missing MusicBrainz id isn't bad. 2009-05-05 23:59:59 is on the dump date, not after it; 2002-01-01 00:00:00 isn't before 2002."
 
 [[answer]]
