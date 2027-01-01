@@ -62,9 +62,8 @@ class LoadResult:
 
 
 def connect(db: str | os.PathLike) -> duckdb.DuckDBPyConnection:
-    con = duckdb.connect(str(db), config={"memory_limit": "3GB", "threads": 4})
-    con.execute(SCHEMA.read_text())
-    return con
+    """Open the database. Its tables are made by the first load that commits."""
+    return duckdb.connect(str(db), config={"memory_limit": "3GB", "threads": 4})
 
 
 def copy_readable(path: Path, copy: Path) -> tuple[str, int, list[tuple[int, bytes]]]:
@@ -126,10 +125,11 @@ def load(
     with tempfile.TemporaryDirectory(dir=work_dir) as work:
         copy = Path(work) / "readable.tsv"
         checksum, row_count, blanked = copy_readable(path, copy)
-        if con.execute("SELECT 1 FROM manifests WHERE checksum = ?", [checksum]).fetchone():
-            raise LoadRefused(f"Refused: {path.name} was loaded before (checksum {checksum}).")
         con.execute("BEGIN TRANSACTION")
         try:
+            con.execute(SCHEMA.read_text())  # inside the transaction: a stopped load adds no tables
+            if con.execute("SELECT 1 FROM manifests WHERE checksum = ?", [checksum]).fetchone():
+                raise LoadRefused(f"Refused: {path.name} was loaded before (checksum {checksum}).")
             result = _load_in_transaction(
                 con, copy, path.name, checksum, row_count, blanked,
                 source, version, dump_date, time_from, stop_line,

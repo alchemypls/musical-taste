@@ -25,11 +25,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     args.db.parent.mkdir(parents=True, exist_ok=True)
+    new_db = not args.db.exists()
     con = connect(args.db)
+    done = False
     try:
         result = load(con, args.file, source=args.source, version=args.version,
                       dump_date=args.dump_date, time_from=args.time_from,
                       stop_line=args.stop_line, work_dir=args.db.parent)
+        done = True
     except LoadRefused as refused:
         print(refused, file=sys.stderr)
         return 2
@@ -38,6 +41,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     finally:
         con.close()
+        if new_db and not done:  # a first load that didn't finish leaves no database behind
+            args.db.unlink(missing_ok=True)
+            args.db.with_name(args.db.name + ".wal").unlink(missing_ok=True)
     rejects = ", ".join(f"{r} {n}" for r, n in sorted(result.rejects_by_reason.items()))
     print(f"Loaded {args.file.name}: {result.row_count} lines, {result.plays} new plays, "
           f"{result.duplicates} repeats skipped, rejects: {rejects or 'none'}. "

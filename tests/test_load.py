@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from taste import load as loader
+from taste.__main__ import main
 from taste.load import LoadRefused, LoadStopped, connect, load
 
 FIXTURE = Path(__file__).parent / "fixture"
@@ -107,12 +108,23 @@ def test_stop_line_equal_loads(con):
 def test_stop_line_over_stops_and_writes_nothing(con):
     with pytest.raises(LoadStopped) as stopped:
         run(con, "stop-line-over.tsv", stop_line=SETTINGS["stop_line_share_edge_files"])
-    assert counts(con) == {t: 0 for t in TABLES}
+    assert con.execute("SELECT count(*) FROM duckdb_tables()").fetchone() == (0,)
+    assert con.execute("SELECT count(*) FROM duckdb_sequences()").fetchone() == (0,)
     assert (FIXTURE / "stop-line-over.tsv").exists()
     assert stopped.value.rejects_by_reason == {"no_listener": 1, "no_time": 1}
     message = str(stopped.value)
     assert "2 rejects of 10 lines" in message
     assert "no_listener: 1 (lines 9)" in message and "no_time: 1 (lines 10)" in message
+
+
+def test_stopped_first_command_leaves_no_database(tmp_path, capsys):
+    db = tmp_path / "taste.duckdb"
+    argv = ["load", str(FIXTURE / "stop-line-over.tsv"), "--db", str(db), "--source", "fixture",
+            "--version", "1", "--dump-date", str(SETTINGS["dump_date"]),
+            "--stop-line", str(SETTINGS["stop_line_share_edge_files"])]
+    assert main(argv) == 1
+    assert "Nothing was written" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_quotes_and_broken_characters(con):
